@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Teachers: read/write own document only
+    match /teachers/{teacherId} {
+      allow read, write: if request.auth != null && request.auth.uid == teacherId;
+      // Allow students to read teacher info (for subject/teacher name display)
+      allow read: if true;
+    }
+
+    // Students: anyone can read (needed for LRN login + student portal)
+    // Only authenticated teachers can write
+    match /students/{lrn} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Attendance: authenticated teachers write, anyone reads
+    match /attendance/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // rfidScan: ESP32 writes here (open write for device)
+    // In production, lock this down with a server key
+    match /rfidScan/{uid} {
+      allow read, write: if true;
+    }
+
+    // SMS logs: teachers only
+    match /smsLogs/{docId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
